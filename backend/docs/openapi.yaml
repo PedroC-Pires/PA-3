@@ -1,0 +1,1269 @@
+openapi: 3.0.3
+info:
+  title: API de Gestão de Estoque de Pastilhas - DDA Metalúrgica
+  description: 'Contrato da API de estoque da DDA Metalúrgica. Define endpoints,
+    DTOs, validações e respostas do sistema de pastilhas industriais. Baseado nos
+    requisitos RF01 a RF09 e RF11 do enunciado.
+
+    Regras gerais: autenticação JWT bearer, sem sessão, cookies ou cadastro público;
+    perfis OPERADOR e GERENTE; CORS com origens explícitas; HTTPS em produção.'
+  version: 1.0.0
+  license:
+    name: Proprietário
+    url: https://spdx.org/licenses/
+servers:
+- url: /api/v1
+  description: Caminho da API no servidor (proxy de desenvolvimento ou gateway HTTPS).
+tags:
+- name: Autenticação
+  description: Login e emissão de tokens JWT.
+- name: Usuários
+  description: Administração de contas, restrita ao perfil GERENTE.
+- name: Fabricantes
+  description: Catálogo de fabricantes das pastilhas.
+- name: Fornecedores
+  description: Cadastro de fornecedores usados nas entradas.
+- name: Pastilhas
+  description: Catálogo, saldos e estoques mínimos.
+- name: Movimentações
+  description: Entradas, saídas, ajustes e alertas de estoque.
+- name: Relatórios
+  description: Consumo, reposição e histórico de movimentações.
+- name: Auditoria
+  description: Trilha de auditoria somente para leitura.
+security:
+- bearerAuth: []
+paths:
+  /auth/login:
+    post:
+      operationId: login
+      tags:
+      - Autenticação
+      summary: Autentica o usuário
+      description: Valida as credenciais e devolve um token JWT de acesso. Limite
+        de tentativas aplicado; exceder o limite resulta em 429.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Login realizado com sucesso.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '401':
+          $ref: '#/components/responses/NaoAutorizado'
+        '429':
+          $ref: '#/components/responses/LimiteExcedido'
+  /usuarios:
+    get:
+      operationId: listarUsuarios
+      tags:
+      - Usuários
+      summary: Lista usuários
+      description: Acesso restrito ao perfil GERENTE (RN06).
+      responses:
+        '200':
+          description: Lista de usuários.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UsuarioResponse'
+        '401':
+          $ref: '#/components/responses/NaoAutorizado'
+        '403':
+          $ref: '#/components/responses/AcessoNegado'
+    post:
+      operationId: criarUsuario
+      tags:
+      - Usuários
+      summary: Cadastra um usuário
+      description: Acesso restrito ao perfil GERENTE (RN06).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UsuarioRequest'
+      responses:
+        '201':
+          description: Usuário cadastrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsuarioResponse'
+        '400':
+          $ref: '#/components/responses/RequisicaoInvalida'
+        '401':
+          $ref: '#/components/responses/NaoAutorizado'
+        '403':
+          $ref: '#/components/responses/AcessoNegado'
+        '409':
+          $ref: '#/components/responses/Conflito'
+  /usuarios/{usuarioId}:
+    parameters:
+    - $ref: '#/components/parameters/UsuarioId'
+    delete:
+      operationId: excluirUsuario
+      tags:
+      - Usuários
+      summary: Remove um usuário
+      description: Acesso restrito ao perfil GERENTE (RN06).
+      responses:
+        '204':
+          description: Usuário removido.
+        '401':
+          $ref: '#/components/responses/NaoAutorizado'
+        '403':
+          $ref: '#/components/responses/AcessoNegado'
+        '404':
+          $ref: '#/components/responses/NaoEncontrado'
+  /fabricantes:
+    get:
+      operationId: listarFabricantes
+      tags:
+      - Fabricantes
+      summary: Lista fabricantes
+      responses:
+        '200':
+          description: Lista de fabricantes.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FabricanteResponse'
+        '401':
+          $ref: '#/components/responses/NaoAutorizado'
+    post:
+      operationId: criarFabricante
+      tags:
+      - Fabricantes
+      summary: Cadastra um fabricante
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FabricanteRequest'
+      responses:
+        '201':
+          description: Fabricante cadastrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FabricanteResponse'
+        '400':
+          $ref: '#/components/responses/RequisicaoInvalida'
+        '401':
+          $ref: '#/components/responses/NaoAutorizado'
+        '409':
+          $ref: '#/components/responses/Conflito'
+        '403':
+          $ref: '#/components/responses/AcessoNegado'
+      description: Acesso restrito ao perfil GERENTE (RN06).
+  /fabricantes/{fabricanteId}:
+    parameters:
+    - $ref: '#/components/parameters/FabricanteId'
+    put:
+      operationId: atualizarFabricante
+      tags:
+      - Fabricantes
+      summary: Atualiza um fabricante
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FabricanteRequest'
+      responses:
+        '200':
+          description: Fabricante atualizado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FabricanteResponse'
+        '400':
+          $ref: '#/components/responses/RequisicaoInvalida'
+        '401':
+          $ref: '#/components/responses/NaoAutorizado'
+        '404':
+          $ref: '#/components/responses/NaoEncontrado'
+        '409':
+          $ref: '#/components/responses/Conflito'
+        '403':
+          $ref: '#/components/responses/AcessoNegado'
+      description: Acesso restrito ao perfil GERENTE (RN06).
+    delete:
+      operationId: excluirFabricante
+      tags:
+      - Fabricantes
+      summary: Remove um fabricante
+      description: Falha com 409 se houver pastilhas vinculadas. Acesso restrito ao
+        perfil GERENTE (RN06).
+      responses:
+        '204':
+          description: Fabricante removido.
+        '401':
+          $ref: '#/components/responses/NaoAutorizado'
+        '404':
+          $ref: '#/components/responses/NaoEncontrado'
+        '409':
+          $ref: '#/components/responses/Conflito'
+        '403':
+          $ref: '#/components/responses/AcessoNegado'
+  /fornecedores:
+    get:
+      operationId: listarFornecedores
+      tags:
+      - Fornecedores
+      summary: Lista fornecedores
+      responses:
+        '200':
+          description: Lista de fornecedores.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FornecedorResponse'
+        '401':
+          $ref: '#/components/responses/NaoAutorizado'
+    post:
+      operationId: criarFornecedor
+      tags:
+      - Fornecedores
+      summary: Cadastra um fornecedor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FornecedorRequest'
+      responses:
+        '201':
+          description: Fornecedor cadastrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FornecedorResponse'
+        '400':
+          $ref: '#/components/responses/RequisicaoInvalida'
+        '401':
+          $ref: '#/components/responses/NaoAutorizado'
+        '409':
+          $ref: '#/components/responses/Conflito'
+        '403':
+          $ref: '#/components/responses/AcessoNegado'
+      description: Acesso restrito ao perfil GERENTE (RN06).
+  /fornecedores/{fornecedorId}:
+    parameters:
+    - $ref: '#/components/parameters/FornecedorId'
+    delete:
+      operationId: excluirFornecedor
+      tags:
+      - Fornecedores
+      summary: Remove um fornecedor
+      description: Falha com 409 se houver movimentações vinculadas. Acesso restrito
+        ao perfil GERENTE (RN06).
+      responses:
+        '204':
+          description: Fornecedor removido.
+        '401':
+          $ref: '#/components/responses/NaoAutorizado'
+        '404':
+          $ref: '#/components/responses/NaoEncontrado'
+        '409':
+          $ref: '#/components/responses/Conflito'
+        '403':
+          $ref: '#/components/responses/AcessoNegado'
+  /pastilhas:
+    get:
+      operationId: listarPastilhas
+      tags:
+      - Pastilhas
+      summary: Lista pastilhas com filtros
+      parameters:
+      - name: codigo
+        in: query
+        description: Filtro parcial pelo código (RF03).
+        schema:
+          type: string
+      - name: fabricanteId
+        in: query
+        schema:
+          type: integer
+          format: int64
+      - name: abaixoDoMinimo
+        in: query
+        description: Retorna apenas itens abaixo do estoque mínimo (RN02).
+        schema:
+          type: boolean
+          default: false
+      responses:
+        '200':
+          description: Lista de pastilhas.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PastilhaResponse'
+        '401':
+          $ref: '#/components/responses/NaoAutorizado'
+    post:
+      operationId: criarPastilha
+      tags:
+      - Pastilhas
+      summary: Cadastra uma pastilha
+      description: Acesso restrito ao perfil GERENTE (RN06).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PastilhaRequest'
+      responses:
+        '201':
+          description: Pastilha cadastrada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PastilhaResponse'
+        '400':
+          $ref: '#/components/responses/RequisicaoInvalida'
+        '401':
+          $ref: '#/components/responses/NaoAutorizado'
+        '403':
+          $ref: '#/components/responses/AcessoNegado'
+        '409':
+          $ref: '#/components/responses/Conflito'
+  /pastilhas/{pastilhaId}:
+    parameters:
+    - $ref: '#/components/parameters/PastilhaId'
+    get:
+      operationId: buscarPastilha
+      tags:
+      - Pastilhas
+      summary: Consulta uma pastilha por ID
+      responses:
+        '200':
+          description: Pastilha encontrada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PastilhaResponse'
+        '401':
+          $ref: '#/components/responses/NaoAutorizado'
+        '404':
+          $ref: '#/components/responses/NaoEncontrado'
+    put:
+      operationId: atualizarPastilha
+      tags:
+      - Pastilhas
+      summary: Atualiza uma pastilha
+      description: Acesso restrito ao perfil GERENTE (RN06).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PastilhaRequest'
+      responses:
+        '200':
+          description: Pastilha atualizada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PastilhaResponse'
+        '400':
+          $ref: '#/components/responses/RequisicaoInvalida'
+        '401':
+          $ref: '#/components/responses/NaoAutorizado'
+        '403':
+          $ref: '#/components/responses/AcessoNegado'
+        '404':
+          $ref: '#/components/responses/NaoEncontrado'
+        '409':
+          $ref: '#/components/responses/Conflito'
+    delete:
+      operationId: excluirPastilha
+      tags:
+      - Pastilhas
+      summary: Remove uma pastilha
+      description: Exclusão lógica para preservar o histórico (RN03).
+      responses:
+        '204':
+          description: Pastilha inativada.
+        '401':
+          $ref: '#/components/responses/NaoAutorizado'
+        '403':
+          $ref: '#/components/responses/AcessoNegado'
+        '404':
+          $ref: '#/components/responses/NaoEncontrado'
+  /pastilhas/{pastilhaId}/saldo:
+    parameters:
+    - $ref: '#/components/parameters/PastilhaId'
+    get:
+      operationId: consultarSaldo
+      tags:
+      - Pastilhas
+      summary: Consulta o saldo em tempo real
+      description: Quantidade disponível atualizada a cada movimentação (RF05).
+      responses:
+        '200':
+          description: Saldo atual.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SaldoPastilha'
+        '401':
+          $ref: '#/components/responses/NaoAutorizado'
+        '404':
+          $ref: '#/components/responses/NaoEncontrado'
+  /pastilhas/{pastilhaId}/estoque-minimo:
+    parameters:
+    - $ref: '#/components/parameters/PastilhaId'
+    patch:
+      operationId: alterarEstoqueMinimo
+      tags:
+      - Pastilhas
+      summary: Altera o estoque mínimo de uma pastilha
+      description: Acesso restrito ao perfil GERENTE (RN06).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EstoqueMinimoRequest'
+      responses:
+        '200':
+          description: Estoque mínimo atualizado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PastilhaResponse'
+        '400':
+          $ref: '#/components/responses/RequisicaoInvalida'
+        '401':
+          $ref: '#/components/responses/NaoAutorizado'
+        '403':
+          $ref: '#/components/responses/AcessoNegado'
+        '404':
+          $ref: '#/components/responses/NaoEncontrado'
+  /movimentacoes:
+    get:
+      operationId: listarMovimentacoes
+      tags:
+      - Movimentações
+      summary: Lista o histórico de movimentações
+      parameters:
+      - name: pastilhaId
+        in: query
+        schema:
+          type: integer
+          format: int64
+      - name: tipo
+        in: query
+        schema:
+          type: string
+          enum:
+          - ENTRADA
+          - SAIDA
+          - AJUSTE
+      - name: dataInicio
+        in: query
+        description: Início do período (ISO-8601).
+        schema:
+          type: string
+          format: date-time
+      - name: dataFim
+        in: query
+        description: Fim do período (ISO-8601).
+        schema:
+          type: string
+          format: date-time
+      responses:
+        '200':
+          description: Lista de movimentações (RF07).
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MovimentacaoResponse'
+        '401':
+          $ref: '#/components/responses/NaoAutorizado'
+        '403':
+          $ref: '#/components/responses/AcessoNegado'
+      description: Acesso restrito ao perfil GERENTE (RN06). Operador registra movimentações,
+        mas não consulta o histórico.
+    post:
+      operationId: registrarMovimentacao
+      tags:
+      - Movimentações
+      summary: Registra entrada, saída ou ajuste de estoque
+      description: 'Registra movimentações de estoque (RF04). Saídas são bloqueadas
+        quando a
+
+        quantidade excede o saldo disponível (RN05). Ajustes manuais exigem
+
+        motivoAjuste (RN07). Operadores registram apenas entrada e saída (RN06). Ajustes
+        de inventário são exclusivos do GERENTE (RN06/RN07). O campo sentido define
+        se o ajuste credita ou debita o saldo.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MovimentacaoRequest'
+      responses:
+        '201':
+          description: Movimentação registrada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MovimentacaoResponse'
+        '400':
+          $ref: '#/components/responses/RequisicaoInvalida'
+        '401':
+          $ref: '#/components/responses/NaoAutorizado'
+        '404':
+          $ref: '#/components/responses/NaoEncontrado'
+        '422':
+          $ref: '#/components/responses/SaldoInsuficiente'
+        '403':
+          $ref: '#/components/responses/AcessoNegado'
+  /alertas:
+    get:
+      operationId: listarAlertas
+      tags:
+      - Movimentações
+      summary: Lista itens com estoque crítico
+      description: Itens com saldo igual ou abaixo do estoque mínimo (RF08, RN02).
+        Acesso restrito ao perfil GERENTE (RN06).
+      responses:
+        '200':
+          description: Lista de alertas.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AlertaEstoque'
+        '401':
+          $ref: '#/components/responses/NaoAutorizado'
+        '403':
+          $ref: '#/components/responses/AcessoNegado'
+  /relatorios/consumo:
+    get:
+      operationId: relatorioConsumo
+      tags:
+      - Relatórios
+      summary: Relatório de consumo de materiais
+      description: Total de saídas por pastilha no período (RF09). Acesso restrito
+        ao perfil GERENTE (RN06).
+      parameters:
+      - name: dataInicio
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: dataFim
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: Relatório de consumo.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RelatorioConsumo'
+        '401':
+          $ref: '#/components/responses/NaoAutorizado'
+        '403':
+          $ref: '#/components/responses/AcessoNegado'
+  /relatorios/reposicao:
+    get:
+      operationId: relatorioReposicao
+      tags:
+      - Relatórios
+      summary: Relatório de necessidade de reposição
+      description: Itens abaixo do estoque mínimo com sugestão de compra (RF09, RN02).
+        Acesso restrito ao perfil GERENTE (RN06).
+      responses:
+        '200':
+          description: Relatório de reposição.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RelatorioReposicao'
+        '401':
+          $ref: '#/components/responses/NaoAutorizado'
+        '403':
+          $ref: '#/components/responses/AcessoNegado'
+  /relatorios/movimentacoes:
+    get:
+      operationId: relatorioMovimentacoes
+      tags:
+      - Relatórios
+      summary: Relatório de histórico de movimentações
+      description: Movimentações do período para apoio à tomada de decisão (RF09).
+        Acesso restrito ao perfil GERENTE (RN06).
+      parameters:
+      - name: pastilhaId
+        in: query
+        schema:
+          type: integer
+          format: int64
+      - name: dataInicio
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: dataFim
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: Relatório de movimentações.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MovimentacaoResponse'
+        '401':
+          $ref: '#/components/responses/NaoAutorizado'
+        '403':
+          $ref: '#/components/responses/AcessoNegado'
+  /auditorias:
+    get:
+      operationId: listarAuditorias
+      tags:
+      - Auditoria
+      summary: Lista o log de auditoria
+      description: Data, hora e usuário de cada alteração no sistema (RF11). Acesso
+        restrito ao perfil GERENTE.
+      responses:
+        '200':
+          description: Lista de registros de auditoria.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Auditoria'
+        '401':
+          $ref: '#/components/responses/NaoAutorizado'
+        '403':
+          $ref: '#/components/responses/AcessoNegado'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    UsuarioId:
+      name: usuarioId
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+    FabricanteId:
+      name: fabricanteId
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+    FornecedorId:
+      name: fornecedorId
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+    PastilhaId:
+      name: pastilhaId
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+  responses:
+    RequisicaoInvalida:
+      description: Requisição malformada ou parâmetros inválidos.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erro'
+    NaoAutorizado:
+      description: Token ausente, expirado ou inválido.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erro'
+    AcessoNegado:
+      description: Usuário sem permissão para a operação (RN06).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erro'
+    NaoEncontrado:
+      description: Recurso não encontrado.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erro'
+    Conflito:
+      description: Conflito com o estado atual do recurso (código/CNPJ duplicado,
+        registro em uso).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erro'
+    SaldoInsuficiente:
+      description: Saldo insuficiente para a saída solicitada (RN05).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erro'
+    LimiteExcedido:
+      description: Limite de tentativas excedido (RNF09).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erro'
+  schemas:
+    Erro:
+      type: object
+      required:
+      - timestamp
+      - status
+      - erro
+      - mensagem
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        status:
+          type: integer
+          format: int32
+        erro:
+          type: string
+        mensagem:
+          type: string
+        validacoes:
+          type: array
+          items:
+            type: object
+            properties:
+              campo:
+                type: string
+              mensagem:
+                type: string
+            required:
+            - campo
+            - mensagem
+    LoginRequest:
+      type: object
+      required:
+      - email
+      - senha
+      properties:
+        email:
+          type: string
+          format: email
+        senha:
+          type: string
+          format: password
+    LoginResponse:
+      type: object
+      required:
+      - token
+      properties:
+        token:
+          type: string
+          description: Token JWT de acesso
+        tipo:
+          type: string
+          default: Bearer
+        expiraEm:
+          type: integer
+          format: int64
+          description: Segundos até a expiração do token.
+          example: 900
+        usuario:
+          $ref: '#/components/schemas/UsuarioResponse'
+    EstoqueMinimoRequest:
+      type: object
+      required:
+      - estoqueMinimo
+      properties:
+        estoqueMinimo:
+          type: integer
+          format: int32
+          minimum: 0
+    SaldoPastilha:
+      type: object
+      required:
+      - pastilhaId
+      - saldoAtual
+      - situacao
+      properties:
+        pastilhaId:
+          type: integer
+          format: int64
+        codigo:
+          type: string
+        descricao:
+          type: string
+        saldoAtual:
+          type: integer
+          format: int32
+        situacao:
+          type: string
+          enum:
+          - OK
+          - ABAIXO_DO_MINIMO
+          - ZERADO
+    AlertaEstoque:
+      type: object
+      required:
+      - pastilhaId
+      - codigo
+      - saldoAtual
+      - estoqueMinimo
+      properties:
+        pastilhaId:
+          type: integer
+          format: int64
+        codigo:
+          type: string
+        descricao:
+          type: string
+        saldoAtual:
+          type: integer
+          format: int32
+        estoqueMinimo:
+          type: integer
+          format: int32
+        quantidadeFaltante:
+          type: integer
+          format: int32
+          description: Quantidade para atingir o mínimo
+        situacao:
+          type: string
+          enum:
+          - ABAIXO_DO_MINIMO
+          - ZERADO
+    RelatorioConsumo:
+      type: object
+      required:
+      - pastilhaId
+      - quantidadeConsumida
+      properties:
+        pastilhaId:
+          type: integer
+          format: int64
+        codigo:
+          type: string
+        descricao:
+          type: string
+        quantidadeConsumida:
+          type: integer
+          format: int32
+          description: Total de saídas no período
+        dataInicio:
+          type: string
+          format: date
+        dataFim:
+          type: string
+          format: date
+    RelatorioReposicao:
+      type: object
+      required:
+      - pastilhaId
+      - saldoAtual
+      - estoqueMinimo
+      properties:
+        pastilhaId:
+          type: integer
+          format: int64
+        codigo:
+          type: string
+        descricao:
+          type: string
+        saldoAtual:
+          type: integer
+          format: int32
+        estoqueMinimo:
+          type: integer
+          format: int32
+        quantidadeReposicao:
+          type: integer
+          format: int32
+          description: Sugestão de compra
+    Auditoria:
+      type: object
+      required:
+      - dataHora
+      - usuarioId
+      - acao
+      - recurso
+      properties:
+        id:
+          type: integer
+          format: int64
+        dataHora:
+          type: string
+          format: date-time
+        usuarioId:
+          type: integer
+          format: int64
+        nomeUsuario:
+          type: string
+        acao:
+          type: string
+          enum:
+          - CRIAR
+          - ALTERAR
+          - EXCLUIR
+        recurso:
+          type: string
+        detalhes:
+          type: string
+    UsuarioRequest:
+      type: object
+      required:
+      - nome
+      - email
+      - senha
+      - perfil
+      properties:
+        nome:
+          type: string
+          minLength: 3
+          maxLength: 120
+        email:
+          type: string
+          format: email
+        senha:
+          type: string
+          minLength: 6
+          format: password
+          writeOnly: true
+          description: Obrigatória na criação; nunca retornada.
+        perfil:
+          type: string
+          enum:
+          - GERENTE
+          - OPERADOR
+          description: Atribuído pelo GERENTE; nunca inferido do corpo em autenticação.
+        ativo:
+          type: boolean
+          default: true
+    UsuarioResponse:
+      type: object
+      required:
+      - id
+      - nome
+      - email
+      - perfil
+      - ativo
+      properties:
+        id:
+          type: integer
+          format: int64
+        nome:
+          type: string
+          minLength: 3
+          maxLength: 120
+        email:
+          type: string
+          format: email
+        perfil:
+          type: string
+          enum:
+          - GERENTE
+          - OPERADOR
+        ativo:
+          type: boolean
+          default: true
+    PastilhaRequest:
+      type: object
+      required:
+      - codigo
+      - descricao
+      - fabricanteId
+      - estoqueMinimo
+      properties:
+        codigo:
+          type: string
+          pattern: ^[A-Za-z0-9_\-]{3,30}$
+          description: Código de identificação do item (RF03).
+        descricao:
+          type: string
+          minLength: 3
+          maxLength: 120
+        fabricanteId:
+          type: integer
+          format: int64
+        aplicacao:
+          type: string
+          maxLength: 120
+        estoqueMinimo:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Ponto de pedido do item (RF06, RN01).
+        ativo:
+          type: boolean
+          default: true
+    PastilhaResponse:
+      type: object
+      required:
+      - id
+      - codigo
+      - descricao
+      - fabricanteId
+      - estoqueMinimo
+      - saldoAtual
+      - ativo
+      properties:
+        id:
+          type: integer
+          format: int64
+        codigo:
+          type: string
+        descricao:
+          type: string
+        fabricanteId:
+          type: integer
+          format: int64
+        aplicacao:
+          type: string
+        estoqueMinimo:
+          type: integer
+          format: int32
+          minimum: 0
+        saldoAtual:
+          type: integer
+          format: int32
+          description: Quantidade disponível, atualizada a cada movimentação (RF05).
+        ativo:
+          type: boolean
+    MovimentacaoRequest:
+      type: object
+      required:
+      - pastilhaId
+      - tipo
+      - quantidade
+      properties:
+        pastilhaId:
+          type: integer
+          format: int64
+          description: Item da movimentação (RN03).
+        tipo:
+          type: string
+          enum:
+          - ENTRADA
+          - SAIDA
+          - AJUSTE
+          description: ENTRADA de compra, SAIDA de produção, AJUSTE de inventário.
+        quantidade:
+          type: integer
+          format: int32
+          minimum: 1
+        motivo:
+          type: string
+          maxLength: 120
+          description: Referência (nota fiscal, ordem de produção) ou justificativa
+            do ajuste.
+        motivoAjuste:
+          type: string
+          enum:
+          - AVARIA
+          - PERDA
+          - ERRO_DE_CONTAGEM
+          - OUTRO
+          description: Obrigatório quando tipo = AJUSTE (RN07).
+        sentido:
+          type: string
+          enum:
+          - CREDITO
+          - DEBITO
+          description: 'Obrigatório quando tipo = AJUSTE: CREDITO aumenta e DEBITO
+            reduz o saldo.'
+        fornecedorId:
+          type: integer
+          format: int64
+          description: Opcional em ENTRADA; usado para vincular a nota fiscal ao fornecedor.
+    MovimentacaoResponse:
+      type: object
+      required:
+      - id
+      - pastilhaId
+      - tipo
+      - quantidade
+      - saldoAposMovimentacao
+      - dataHora
+      properties:
+        id:
+          type: integer
+          format: int64
+        pastilhaId:
+          type: integer
+          format: int64
+        codigoPastilha:
+          type: string
+        tipo:
+          type: string
+          enum:
+          - ENTRADA
+          - SAIDA
+          - AJUSTE
+        quantidade:
+          type: integer
+          format: int32
+          minimum: 1
+        motivo:
+          type: string
+          maxLength: 120
+        motivoAjuste:
+          type: string
+          enum:
+          - AVARIA
+          - PERDA
+          - ERRO_DE_CONTAGEM
+          - OUTRO
+        sentido:
+          type: string
+          enum:
+          - CREDITO
+          - DEBITO
+        fornecedorId:
+          type: integer
+          format: int64
+        saldoAposMovimentacao:
+          type: integer
+          format: int32
+        dataHora:
+          type: string
+          format: date-time
+        usuarioId:
+          type: integer
+          format: int64
+        nomeUsuario:
+          type: string
+    FabricanteRequest:
+      type: object
+      required:
+      - nome
+      properties:
+        nome:
+          type: string
+          minLength: 2
+          maxLength: 120
+        cnpj:
+          type: string
+          pattern: ^\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}$
+          maxLength: 18
+        email:
+          type: string
+          format: email
+        telefone:
+          type: string
+          maxLength: 20
+        ativo:
+          type: boolean
+          default: true
+    FabricanteResponse:
+      type: object
+      required:
+      - id
+      - nome
+      - ativo
+      properties:
+        id:
+          type: integer
+          format: int64
+        nome:
+          type: string
+        cnpj:
+          type: string
+        email:
+          type: string
+        telefone:
+          type: string
+        ativo:
+          type: boolean
+    FornecedorRequest:
+      type: object
+      required:
+      - nome
+      properties:
+        nome:
+          type: string
+          minLength: 2
+          maxLength: 120
+        cnpj:
+          type: string
+          pattern: ^\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}$
+          maxLength: 18
+        email:
+          type: string
+          format: email
+        telefone:
+          type: string
+          maxLength: 20
+        endereco:
+          type: string
+          maxLength: 255
+        ativo:
+          type: boolean
+          default: true
+    FornecedorResponse:
+      type: object
+      required:
+      - id
+      - nome
+      - ativo
+      properties:
+        id:
+          type: integer
+          format: int64
+        nome:
+          type: string
+        cnpj:
+          type: string
+        email:
+          type: string
+        telefone:
+          type: string
+        endereco:
+          type: string
+        ativo:
+          type: boolean
