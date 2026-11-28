@@ -3,12 +3,14 @@ package com.dda.metalurgica.estoque.service;
 import com.dda.metalurgica.estoque.domain.AcaoAuditoria;
 import com.dda.metalurgica.estoque.domain.Perfil;
 import com.dda.metalurgica.estoque.domain.Usuario;
+import com.dda.metalurgica.estoque.dto.PaginacaoResponse;
 import com.dda.metalurgica.estoque.dto.UsuarioRequest;
 import com.dda.metalurgica.estoque.dto.UsuarioResponse;
 import com.dda.metalurgica.estoque.exception.ConflitoException;
 import com.dda.metalurgica.estoque.exception.RecursoNaoEncontradoException;
 import com.dda.metalurgica.estoque.repository.UsuarioRepository;
 import java.util.List;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,6 +32,11 @@ public class UsuarioService {
     @Transactional(readOnly = true)
     public List<UsuarioResponse> listar() {
         return usuarioRepository.findAll().stream().map(this::responder).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public PaginacaoResponse<UsuarioResponse> listarPaginado(Pageable paginacao) {
+        return PaginacaoResponse.de(usuarioRepository.findAll(paginacao).map(this::responder));
     }
 
     @Transactional

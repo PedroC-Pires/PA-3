@@ -5,11 +5,13 @@ import com.dda.metalurgica.estoque.domain.Fornecedor;
 import com.dda.metalurgica.estoque.domain.Usuario;
 import com.dda.metalurgica.estoque.dto.FornecedorRequest;
 import com.dda.metalurgica.estoque.dto.FornecedorResponse;
+import com.dda.metalurgica.estoque.dto.PaginacaoResponse;
 import com.dda.metalurgica.estoque.exception.ConflitoException;
 import com.dda.metalurgica.estoque.exception.RecursoNaoEncontradoException;
 import com.dda.metalurgica.estoque.repository.FornecedorRepository;
 import com.dda.metalurgica.estoque.repository.MovimentacaoRepository;
 import java.util.List;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,6 +33,11 @@ public class FornecedorService {
     @Transactional(readOnly = true)
     public List<FornecedorResponse> listar() {
         return fornecedorRepository.findAll().stream().map(this::responder).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public PaginacaoResponse<FornecedorResponse> listarPaginado(Pageable paginacao) {
+        return PaginacaoResponse.de(fornecedorRepository.findAll(paginacao).map(this::responder));
     }
 
     @Transactional(readOnly = true)

@@ -4,6 +4,7 @@ import com.dda.metalurgica.estoque.domain.Movimentacao;
 import com.dda.metalurgica.estoque.domain.Pastilha;
 import com.dda.metalurgica.estoque.domain.TipoMovimentacao;
 import com.dda.metalurgica.estoque.dto.MovimentacaoResponse;
+import com.dda.metalurgica.estoque.dto.PaginacaoResponse;
 import com.dda.metalurgica.estoque.dto.RelatorioConsumo;
 import com.dda.metalurgica.estoque.dto.RelatorioReposicao;
 import com.dda.metalurgica.estoque.exception.RequisicaoInvalidaException;
@@ -16,8 +17,10 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.dda.metalurgica.estoque.util.PaginacaoUtil;
 
 @Service
 public class RelatorioService {
@@ -74,6 +77,30 @@ public class RelatorioService {
         validarPeriodo(dataInicio, dataFim);
         return movimentacaoService.listar(pastilhaId, null,
                 dataInicio.atStartOfDay(), dataFim.atTime(LocalTime.MAX));
+    }
+
+    @Transactional(readOnly = true)
+    public PaginacaoResponse<RelatorioConsumo> consumoPaginado(
+            LocalDate dataInicio, LocalDate dataFim, Pageable paginacao) {
+        List<RelatorioConsumo> lista = new ArrayList<>(consumo(dataInicio, dataFim));
+        PaginacaoUtil.ordenarLista(lista, paginacao.getSort());
+        return PaginacaoResponse.deLista(lista, paginacao);
+    }
+
+    @Transactional(readOnly = true)
+    public PaginacaoResponse<RelatorioReposicao> reposicaoPaginado(Pageable paginacao) {
+        List<RelatorioReposicao> lista = new ArrayList<>(reposicao());
+        PaginacaoUtil.ordenarLista(lista, paginacao.getSort());
+        return PaginacaoResponse.deLista(lista, paginacao);
+    }
+
+    @Transactional(readOnly = true)
+    public PaginacaoResponse<MovimentacaoResponse> movimentacoesPaginado(
+            Long pastilhaId, LocalDate dataInicio, LocalDate dataFim, Pageable paginacao) {
+        validarPeriodo(dataInicio, dataFim);
+        return movimentacaoService.listarPaginado(
+                pastilhaId, null, dataInicio.atStartOfDay(), dataFim.atTime(LocalTime.MAX),
+                paginacao);
     }
 
     private void validarPeriodo(LocalDate inicio, LocalDate fim) {

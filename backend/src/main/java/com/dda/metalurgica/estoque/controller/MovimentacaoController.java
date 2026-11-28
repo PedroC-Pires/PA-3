@@ -5,9 +5,10 @@ import com.dda.metalurgica.estoque.dto.MovimentacaoRequest;
 import com.dda.metalurgica.estoque.dto.MovimentacaoResponse;
 import com.dda.metalurgica.estoque.service.CurrentUserService;
 import com.dda.metalurgica.estoque.service.MovimentacaoService;
+import com.dda.metalurgica.estoque.util.PaginacaoUtil;
 import jakarta.validation.Valid;
 import java.time.LocalDateTime;
-import java.util.List;
+import org.springframework.data.domain.Pageable;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
@@ -33,14 +34,24 @@ public class MovimentacaoController {
     }
 
     @GetMapping
-    public List<MovimentacaoResponse> listar(
+    public Object listar(
             @RequestParam(required = false) Long pastilhaId,
             @RequestParam(required = false) TipoMovimentacao tipo,
             @RequestParam(required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime dataInicio,
             @RequestParam(required = false)
-            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime dataFim) {
-        return movimentacaoService.listar(pastilhaId, tipo, dataInicio, dataFim);
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime dataFim,
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size,
+            @RequestParam(required = false) String sort,
+            @RequestParam(required = false) String direcao) {
+        if (!PaginacaoUtil.requisitada(page, size, sort, direcao)) {
+            return movimentacaoService.listar(pastilhaId, tipo, dataInicio, dataFim);
+        }
+        Pageable paginacao = PaginacaoUtil.pageable(page, size, sort, direcao,
+                PaginacaoUtil.CAMPOS_MOVIMENTACAO, PaginacaoUtil.ORDEM_MOVIMENTACAO);
+        return movimentacaoService.listarPaginado(
+                pastilhaId, tipo, dataInicio, dataFim, paginacao);
     }
 
     @PostMapping

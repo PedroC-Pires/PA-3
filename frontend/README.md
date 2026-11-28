@@ -1,10 +1,6 @@
 # Front-end - Gestão de Estoque de Pastilhas
 
-Interface React + Vite + TypeScript do sistema da DDA Metalúrgica. Tela, chamadas de API e estado de login ficam aqui. Não há dado mockado.
-
-## Terminologia
-
-`Pastilha` e `DDA` vêm do enunciado. O material não expande a sigla nem descreve o item fisicamente. Na interface, pastilha é o item de estoque mostrado com código, descrição, fabricante, aplicação e estoque mínimo.
+Interface React + Vite + TypeScript do sistema da DDA Metalúrgica. Tela, chamadas de API e estado de login ficam aqui.
 
 ## Requisitos
 
@@ -30,7 +26,7 @@ A porta sai de `$PORT`, ou `5173`. O Vite usa `strictPort`, então falha se `517
 
 Abra `http://localhost:5173`.
 
-No dev, o login inicial do backend é `gerente@dda.com.br` / `gerente123`.
+No dev, use a conta gerente criada pelo backend (credenciais em `../backend/README.md`).
 
 ## Config da API
 
@@ -73,8 +69,6 @@ O menu esconde as telas de gerente para operador. As rotas de alertas, históric
 | `npm run preview` | Serve `dist/` com o mesmo proxy de `/api` |
 | `npm run format` | Formata `src/` e `vite.config.ts` com oxfmt |
 | `npm audit --audit-level=high` | Checa vulnerabilidades nas dependências |
-
-Não há suíte de testes configurada neste projeto.
 
 ## Pastas
 

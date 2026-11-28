@@ -6,6 +6,7 @@ import com.dda.metalurgica.estoque.domain.Pastilha;
 import com.dda.metalurgica.estoque.domain.SituacaoSaldo;
 import com.dda.metalurgica.estoque.domain.Usuario;
 import com.dda.metalurgica.estoque.dto.EstoqueMinimoRequest;
+import com.dda.metalurgica.estoque.dto.PaginacaoResponse;
 import com.dda.metalurgica.estoque.dto.PastilhaRequest;
 import com.dda.metalurgica.estoque.dto.PastilhaResponse;
 import com.dda.metalurgica.estoque.dto.SaldoPastilha;
@@ -14,6 +15,7 @@ import com.dda.metalurgica.estoque.exception.RecursoNaoEncontradoException;
 import com.dda.metalurgica.estoque.repository.FabricanteRepository;
 import com.dda.metalurgica.estoque.repository.PastilhaRepository;
 import java.util.List;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,12 +36,29 @@ public class PastilhaService {
 
     @Transactional(readOnly = true)
     public List<PastilhaResponse> listar(String codigo, Long fabricanteId, boolean abaixoDoMinimo) {
-        String filtroCodigo = codigo == null || codigo.isBlank()
-                ? null
-                : "%" + codigo.trim() + "%";
-        return pastilhaRepository.filtrar(filtroCodigo, fabricanteId, abaixoDoMinimo).stream()
+        return listar(codigo, fabricanteId, abaixoDoMinimo, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<PastilhaResponse> listar(String codigo, Long fabricanteId, boolean abaixoDoMinimo,
+                                         Boolean ativo) {
+        return pastilhaRepository.filtrar(filtroCodigo(codigo), fabricanteId, abaixoDoMinimo, ativo)
+                .stream()
                 .map(this::responder)
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public PaginacaoResponse<PastilhaResponse> listarPaginado(
+            String codigo, Long fabricanteId, boolean abaixoDoMinimo, Boolean ativo,
+            Pageable paginacao) {
+        return PaginacaoResponse.de(pastilhaRepository.filtrarPaginado(
+                filtroCodigo(codigo), fabricanteId, abaixoDoMinimo, ativo, paginacao)
+                .map(this::responder));
+    }
+
+    private String filtroCodigo(String codigo) {
+        return codigo == null || codigo.isBlank() ? null : "%" + codigo.trim() + "%";
     }
 
     @Transactional(readOnly = true)

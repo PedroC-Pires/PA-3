@@ -2,10 +2,6 @@
 
 API Spring Boot 3.5/Java 21 para o estoque de pastilhas da DDA Metalúrgica. Contrato da API em `docs/openapi.yaml`. Documentos de contexto em `docs/context/`.
 
-## Terminologia
-
-`Pastilha` e `DDA` vêm do enunciado. O material de contexto não expande `DDA` nem define o que é a pastilha na prática. Na API, `pastilha` é o item de estoque identificado por código, descrição, fabricante, aplicação e estoque mínimo.
-
 ## Requisitos
 
 - JDK 21
@@ -90,6 +86,8 @@ Em `prod`, TLS liga por padrão. Passe um keystore PKCS12 em `SSL_KEYSTORE` e `S
 | `SSL_ENABLED` | `true` em `prod` | TLS no Spring. Use `false` quando o proxy termina a TLS |
 | `SSL_KEYSTORE`, `SSL_KEYSTORE_PASSWORD`, `SSL_KEYSTORE_TYPE`, `SSL_KEY_ALIAS` | vazios | Keystore usado com `SSL_ENABLED=true` |
 
+No perfil `prod`, a aplicação não sobe se `JWT_SECRET` ou `BOOTSTRAP_GERENTE_SENHA` estiverem ausentes ou com os valores de desenvolvimento.
+
 O front-end chama `/api/v1` por padrão e o Vite encaminha `/api` para a porta 8080.
 
 ## Auth
@@ -135,12 +133,22 @@ Stack trace não é devolvido ao cliente.
 | Consultar pastilhas, saldos, fabricantes e fornecedores | Sim | Sim |
 | Registrar `ENTRADA` e `SAIDA` | Sim | Sim |
 | Registrar `AJUSTE` | Não | Sim |
-| Consultar movimentações, alertas, relatórios e histórico | Não | Sim |
+| Consultar movimentações e histórico | Sim | Sim |
+| Consultar alertas e relatórios | Não | Sim |
 | Catálogo, estoque mínimo e cadastros | Não | Sim |
 | Usuários | Não | Sim |
 | Auditoria, somente leitura | Não | Sim |
 
 Histórico e auditoria não têm rota de edição ou exclusão.
+
+## Paginação
+
+- Em uma listagem, `page`, `size`, `sort` ou `direcao` habilitam o envelope
+  `{ conteudo, pagina, tamanho, totalElementos, totalPaginas, ultima }`.
+- Sem esses parâmetros, a resposta permanece como array simples, por compatibilidade.
+- `size` aceita de `1` a `100`; `page` começa em `0`; `direcao` aceita `ASC` ou `DESC`.
+- `sort` é validado por whitelist. Campos comuns: `id`, `codigo`, `descricao`, `nome`, `dataHora`, `tipo`, `quantidade`.
+- Tokens são revalidados contra a tabela `usuarios` a cada requisição: exclusão ou inativação do usuário invalida o token imediatamente.
 
 ## Regras da API
 

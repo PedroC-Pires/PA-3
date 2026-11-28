@@ -25,6 +25,7 @@ import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -37,6 +38,7 @@ public class SecurityConfig {
     private final CorsProperties corsProperties;
     private final JwtAuthenticationEntryPoint authenticationEntryPoint;
     private final JwtAccessDeniedHandler accessDeniedHandler;
+    private final UsuarioStatusFilter usuarioStatusFilter;
 
     @Value("${jwt.secret}")
     private String jwtSecret;
@@ -46,10 +48,12 @@ public class SecurityConfig {
 
     public SecurityConfig(CorsProperties corsProperties,
                           JwtAuthenticationEntryPoint authenticationEntryPoint,
-                          JwtAccessDeniedHandler accessDeniedHandler) {
+                          JwtAccessDeniedHandler accessDeniedHandler,
+                          UsuarioStatusFilter usuarioStatusFilter) {
         this.corsProperties = corsProperties;
         this.authenticationEntryPoint = authenticationEntryPoint;
         this.accessDeniedHandler = accessDeniedHandler;
+        this.usuarioStatusFilter = usuarioStatusFilter;
     }
 
     @Bean
@@ -68,12 +72,13 @@ public class SecurityConfig {
                                 "/pastilhas/**", "/fabricantes/**", "/fornecedores/**")
                             .authenticated()
                         .requestMatchers(HttpMethod.POST, "/movimentacoes").authenticated()
-                        .requestMatchers(HttpMethod.GET, "/movimentacoes").hasRole("GERENTE")
+                        .requestMatchers(HttpMethod.GET, "/movimentacoes").authenticated()
                         .requestMatchers("/usuarios/**", "/alertas/**", "/relatorios/**",
                                 "/auditorias/**").hasRole("GERENTE")
                         .anyRequest().hasRole("GERENTE"))
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt ->
-                        jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())));
+                        jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())))
+                .addFilterAfter(usuarioStatusFilter, BearerTokenAuthenticationFilter.class);
 
         if (secureHeaders) {
             return configurada.headers(headers -> headers

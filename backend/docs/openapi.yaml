@@ -1,12 +1,11 @@
 openapi: 3.0.3
 info:
   title: API de Gestão de Estoque de Pastilhas - DDA Metalúrgica
-  description: 'Contrato da API de estoque da DDA Metalúrgica. Define endpoints,
-    DTOs, validações e respostas do sistema de pastilhas industriais. Baseado nos
-    requisitos RF01 a RF09 e RF11 do enunciado.
+  description: 'Contrato da API de estoque da DDA Metalúrgica. Define endpoints, DTOs, validações e respostas do sistema de pastilhas industriais.
+    Baseado nos requisitos RF01 a RF09 e RF11 do enunciado.
 
-    Regras gerais: autenticação JWT bearer, sem sessão, cookies ou cadastro público;
-    perfis OPERADOR e GERENTE; CORS com origens explícitas; HTTPS em produção.'
+    Regras gerais: autenticação JWT bearer, sem sessão, cookies ou cadastro público; perfis OPERADOR e GERENTE; CORS com origens explícitas; HTTPS
+    em produção.'
   version: 1.0.0
   license:
     name: Proprietário
@@ -40,8 +39,7 @@ paths:
       tags:
       - Autenticação
       summary: Autentica o usuário
-      description: Valida as credenciais e devolve um token JWT de acesso. Limite
-        de tentativas aplicado; exceder o limite resulta em 429.
+      description: Valida as credenciais e devolve um token JWT de acesso. Limite de tentativas aplicado; exceder o limite resulta em 429.
       security: []
       requestBody:
         required: true
@@ -56,10 +54,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/LoginResponse'
+              example:
+                token: eyJraWQiOiJkZGEtZXN0b3F1ZS1rZXkiLCJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9...
+                tipo: Bearer
+                expiraEm: 900
+                usuario:
+                  id: 1
+                  nome: Administrador
+                  email: gerente@dda.com.br
+                  perfil: GERENTE
+                  ativo: true
         '401':
           $ref: '#/components/responses/NaoAutorizado'
         '429':
           $ref: '#/components/responses/LimiteExcedido'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
   /usuarios:
     get:
       operationId: listarUsuarios
@@ -69,17 +79,28 @@ paths:
       description: Acesso restrito ao perfil GERENTE (RN06).
       responses:
         '200':
-          description: Lista de usuários.
+          description: Lista de usuários. Sem parâmetros de paginação devolve um array; com page, size, sort ou direcao devolve o envelope paginado.
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/UsuarioResponse'
+                oneOf:
+                - type: array
+                  items:
+                    $ref: '#/components/schemas/UsuarioResponse'
+                - $ref: '#/components/schemas/PaginacaoUsuarioResponse'
         '401':
           $ref: '#/components/responses/NaoAutorizado'
         '403':
           $ref: '#/components/responses/AcessoNegado'
+        '400':
+          $ref: '#/components/responses/RequisicaoInvalida'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
+      parameters:
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
+      - $ref: '#/components/parameters/Sort'
+      - $ref: '#/components/parameters/Direcao'
     post:
       operationId: criarUsuario
       tags:
@@ -107,6 +128,8 @@ paths:
           $ref: '#/components/responses/AcessoNegado'
         '409':
           $ref: '#/components/responses/Conflito'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
   /usuarios/{usuarioId}:
     parameters:
     - $ref: '#/components/parameters/UsuarioId'
@@ -125,6 +148,8 @@ paths:
           $ref: '#/components/responses/AcessoNegado'
         '404':
           $ref: '#/components/responses/NaoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
   /fabricantes:
     get:
       operationId: listarFabricantes
@@ -133,15 +158,28 @@ paths:
       summary: Lista fabricantes
       responses:
         '200':
-          description: Lista de fabricantes.
+          description: Lista de fabricantes. Sem parâmetros de paginação devolve um array; com page, size, sort ou direcao devolve o envelope
+            paginado.
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/FabricanteResponse'
+                oneOf:
+                - type: array
+                  items:
+                    $ref: '#/components/schemas/FabricanteResponse'
+                - $ref: '#/components/schemas/PaginacaoFabricanteResponse'
         '401':
           $ref: '#/components/responses/NaoAutorizado'
+        '400':
+          $ref: '#/components/responses/RequisicaoInvalida'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
+      parameters:
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
+      - $ref: '#/components/parameters/Sort'
+      - $ref: '#/components/parameters/Direcao'
+      description: Catálogo de fabricantes.
     post:
       operationId: criarFabricante
       tags:
@@ -168,6 +206,8 @@ paths:
           $ref: '#/components/responses/Conflito'
         '403':
           $ref: '#/components/responses/AcessoNegado'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
       description: Acesso restrito ao perfil GERENTE (RN06).
   /fabricantes/{fabricanteId}:
     parameters:
@@ -200,14 +240,15 @@ paths:
           $ref: '#/components/responses/Conflito'
         '403':
           $ref: '#/components/responses/AcessoNegado'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
       description: Acesso restrito ao perfil GERENTE (RN06).
     delete:
       operationId: excluirFabricante
       tags:
       - Fabricantes
       summary: Remove um fabricante
-      description: Falha com 409 se houver pastilhas vinculadas. Acesso restrito ao
-        perfil GERENTE (RN06).
+      description: Falha com 409 se houver pastilhas vinculadas. Acesso restrito ao perfil GERENTE (RN06).
       responses:
         '204':
           description: Fabricante removido.
@@ -219,6 +260,8 @@ paths:
           $ref: '#/components/responses/Conflito'
         '403':
           $ref: '#/components/responses/AcessoNegado'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
   /fornecedores:
     get:
       operationId: listarFornecedores
@@ -227,15 +270,28 @@ paths:
       summary: Lista fornecedores
       responses:
         '200':
-          description: Lista de fornecedores.
+          description: Lista de fornecedores. Sem parâmetros de paginação devolve um array; com page, size, sort ou direcao devolve o envelope
+            paginado.
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/FornecedorResponse'
+                oneOf:
+                - type: array
+                  items:
+                    $ref: '#/components/schemas/FornecedorResponse'
+                - $ref: '#/components/schemas/PaginacaoFornecedorResponse'
         '401':
           $ref: '#/components/responses/NaoAutorizado'
+        '400':
+          $ref: '#/components/responses/RequisicaoInvalida'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
+      parameters:
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
+      - $ref: '#/components/parameters/Sort'
+      - $ref: '#/components/parameters/Direcao'
+      description: Cadastro de fornecedores.
     post:
       operationId: criarFornecedor
       tags:
@@ -262,6 +318,8 @@ paths:
           $ref: '#/components/responses/Conflito'
         '403':
           $ref: '#/components/responses/AcessoNegado'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
       description: Acesso restrito ao perfil GERENTE (RN06).
   /fornecedores/{fornecedorId}:
     parameters:
@@ -271,8 +329,7 @@ paths:
       tags:
       - Fornecedores
       summary: Remove um fornecedor
-      description: Falha com 409 se houver movimentações vinculadas. Acesso restrito
-        ao perfil GERENTE (RN06).
+      description: Falha com 409 se houver movimentações vinculadas. Acesso restrito ao perfil GERENTE (RN06).
       responses:
         '204':
           description: Fornecedor removido.
@@ -284,6 +341,8 @@ paths:
           $ref: '#/components/responses/Conflito'
         '403':
           $ref: '#/components/responses/AcessoNegado'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
   /pastilhas:
     get:
       operationId: listarPastilhas
@@ -301,23 +360,39 @@ paths:
         schema:
           type: integer
           format: int64
+        description: Filtra pelo fabricante.
       - name: abaixoDoMinimo
         in: query
         description: Retorna apenas itens abaixo do estoque mínimo (RN02).
         schema:
           type: boolean
           default: false
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
+      - $ref: '#/components/parameters/Sort'
+      - $ref: '#/components/parameters/Direcao'
+      - name: ativo
+        in: query
+        description: Filtra por situação. Sem o filtro, ativos e inativos são listados.
+        schema:
+          type: boolean
       responses:
         '200':
-          description: Lista de pastilhas.
+          description: Lista de pastilhas. Sem parâmetros de paginação devolve um array; com page, size, sort ou direcao devolve o envelope paginado.
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/PastilhaResponse'
+                oneOf:
+                - type: array
+                  items:
+                    $ref: '#/components/schemas/PastilhaResponse'
+                - $ref: '#/components/schemas/PaginacaoPastilhaResponse'
         '401':
           $ref: '#/components/responses/NaoAutorizado'
+        '400':
+          $ref: '#/components/responses/RequisicaoInvalida'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
     post:
       operationId: criarPastilha
       tags:
@@ -345,6 +420,8 @@ paths:
           $ref: '#/components/responses/AcessoNegado'
         '409':
           $ref: '#/components/responses/Conflito'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
   /pastilhas/{pastilhaId}:
     parameters:
     - $ref: '#/components/parameters/PastilhaId'
@@ -364,6 +441,8 @@ paths:
           $ref: '#/components/responses/NaoAutorizado'
         '404':
           $ref: '#/components/responses/NaoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
     put:
       operationId: atualizarPastilha
       tags:
@@ -393,6 +472,8 @@ paths:
           $ref: '#/components/responses/NaoEncontrado'
         '409':
           $ref: '#/components/responses/Conflito'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
     delete:
       operationId: excluirPastilha
       tags:
@@ -408,6 +489,8 @@ paths:
           $ref: '#/components/responses/AcessoNegado'
         '404':
           $ref: '#/components/responses/NaoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
   /pastilhas/{pastilhaId}/saldo:
     parameters:
     - $ref: '#/components/parameters/PastilhaId'
@@ -428,6 +511,8 @@ paths:
           $ref: '#/components/responses/NaoAutorizado'
         '404':
           $ref: '#/components/responses/NaoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
   /pastilhas/{pastilhaId}/estoque-minimo:
     parameters:
     - $ref: '#/components/parameters/PastilhaId'
@@ -458,6 +543,8 @@ paths:
           $ref: '#/components/responses/AcessoNegado'
         '404':
           $ref: '#/components/responses/NaoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
   /movimentacoes:
     get:
       operationId: listarMovimentacoes
@@ -490,40 +577,66 @@ paths:
         schema:
           type: string
           format: date-time
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
+      - $ref: '#/components/parameters/Sort'
+      - $ref: '#/components/parameters/Direcao'
       responses:
         '200':
-          description: Lista de movimentações (RF07).
+          description: Lista de movimentações (RF07). Sem parâmetros de paginação devolve um array; com page, size, sort ou direcao devolve o
+            envelope paginado.
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/MovimentacaoResponse'
+                oneOf:
+                - type: array
+                  items:
+                    $ref: '#/components/schemas/MovimentacaoResponse'
+                - $ref: '#/components/schemas/PaginacaoMovimentacaoResponse'
         '401':
           $ref: '#/components/responses/NaoAutorizado'
         '403':
           $ref: '#/components/responses/AcessoNegado'
-      description: Acesso restrito ao perfil GERENTE (RN06). Operador registra movimentações,
-        mas não consulta o histórico.
+        '400':
+          $ref: '#/components/responses/RequisicaoInvalida'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
+      description: Histórico de movimentações (RF07). Consulta permitida para OPERADOR e GERENTE; registro de AJUSTE é exclusivo do GERENTE.
     post:
       operationId: registrarMovimentacao
       tags:
       - Movimentações
       summary: Registra entrada, saída ou ajuste de estoque
-      description: 'Registra movimentações de estoque (RF04). Saídas são bloqueadas
-        quando a
+      description: 'Registra movimentações de estoque (RF04). Saídas são bloqueadas quando a
 
         quantidade excede o saldo disponível (RN05). Ajustes manuais exigem
 
-        motivoAjuste (RN07). Operadores registram apenas entrada e saída (RN06). Ajustes
-        de inventário são exclusivos do GERENTE (RN06/RN07). O campo sentido define
-        se o ajuste credita ou debita o saldo.'
+        motivoAjuste (RN07). Operadores registram apenas entrada e saída (RN06). Ajustes de inventário são exclusivos do GERENTE (RN06/RN07).
+        O campo sentido define se o ajuste credita ou debita o saldo.'
       requestBody:
         required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/MovimentacaoRequest'
+            examples:
+              entrada:
+                summary: Entrada com nota fiscal
+                value:
+                  pastilhaId: 10
+                  tipo: ENTRADA
+                  quantidade: 50
+                  motivo: NF-12345
+                  fornecedorId: 3
+              ajuste:
+                summary: Ajuste de inventário (somente GERENTE)
+                value:
+                  pastilhaId: 10
+                  tipo: AJUSTE
+                  quantidade: 2
+                  motivo: Correção de contagem
+                  motivoAjuste: ERRO_DE_CONTAGEM
+                  sentido: CREDITO
       responses:
         '201':
           description: Movimentação registrada.
@@ -541,35 +654,46 @@ paths:
           $ref: '#/components/responses/SaldoInsuficiente'
         '403':
           $ref: '#/components/responses/AcessoNegado'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
   /alertas:
     get:
       operationId: listarAlertas
       tags:
       - Movimentações
       summary: Lista itens com estoque crítico
-      description: Itens com saldo igual ou abaixo do estoque mínimo (RF08, RN02).
-        Acesso restrito ao perfil GERENTE (RN06).
+      description: Itens com saldo igual ou abaixo do estoque mínimo (RF08, RN02). Acesso restrito ao perfil GERENTE (RN06).
       responses:
         '200':
-          description: Lista de alertas.
+          description: Lista de alertas. Sem parâmetros de paginação devolve um array; com page, size, sort ou direcao devolve o envelope paginado.
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/AlertaEstoque'
+                oneOf:
+                - type: array
+                  items:
+                    $ref: '#/components/schemas/AlertaEstoque'
+                - $ref: '#/components/schemas/PaginacaoAlertaResponse'
         '401':
           $ref: '#/components/responses/NaoAutorizado'
         '403':
           $ref: '#/components/responses/AcessoNegado'
+        '400':
+          $ref: '#/components/responses/RequisicaoInvalida'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
+      parameters:
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
+      - $ref: '#/components/parameters/Sort'
+      - $ref: '#/components/parameters/Direcao'
   /relatorios/consumo:
     get:
       operationId: relatorioConsumo
       tags:
       - Relatórios
       summary: Relatório de consumo de materiais
-      description: Total de saídas por pastilha no período (RF09). Acesso restrito
-        ao perfil GERENTE (RN06).
+      description: Total de saídas por pastilha no período (RF09). Acesso restrito ao perfil GERENTE (RN06).
       parameters:
       - name: dataInicio
         in: query
@@ -577,54 +701,77 @@ paths:
         schema:
           type: string
           format: date
+        description: Início do período (ISO-8601, data).
       - name: dataFim
         in: query
         required: true
         schema:
           type: string
           format: date
+        description: Fim do período (ISO-8601, data).
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
+      - $ref: '#/components/parameters/Sort'
+      - $ref: '#/components/parameters/Direcao'
       responses:
         '200':
-          description: Relatório de consumo.
+          description: Relatório de consumo. Sem parâmetros de paginação devolve um array; com page, size, sort ou direcao devolve o envelope
+            paginado.
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/RelatorioConsumo'
+                oneOf:
+                - type: array
+                  items:
+                    $ref: '#/components/schemas/RelatorioConsumo'
+                - $ref: '#/components/schemas/PaginacaoRelatorioConsumoResponse'
         '401':
           $ref: '#/components/responses/NaoAutorizado'
         '403':
           $ref: '#/components/responses/AcessoNegado'
+        '400':
+          $ref: '#/components/responses/RequisicaoInvalida'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
   /relatorios/reposicao:
     get:
       operationId: relatorioReposicao
       tags:
       - Relatórios
       summary: Relatório de necessidade de reposição
-      description: Itens abaixo do estoque mínimo com sugestão de compra (RF09, RN02).
-        Acesso restrito ao perfil GERENTE (RN06).
+      description: Itens abaixo do estoque mínimo com sugestão de compra (RF09, RN02). Acesso restrito ao perfil GERENTE (RN06).
       responses:
         '200':
-          description: Relatório de reposição.
+          description: Relatório de reposição. Sem parâmetros de paginação devolve um array; com page, size, sort ou direcao devolve o envelope
+            paginado.
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/RelatorioReposicao'
+                oneOf:
+                - type: array
+                  items:
+                    $ref: '#/components/schemas/RelatorioReposicao'
+                - $ref: '#/components/schemas/PaginacaoRelatorioReposicaoResponse'
         '401':
           $ref: '#/components/responses/NaoAutorizado'
         '403':
           $ref: '#/components/responses/AcessoNegado'
+        '400':
+          $ref: '#/components/responses/RequisicaoInvalida'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
+      parameters:
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
+      - $ref: '#/components/parameters/Sort'
+      - $ref: '#/components/parameters/Direcao'
   /relatorios/movimentacoes:
     get:
       operationId: relatorioMovimentacoes
       tags:
       - Relatórios
       summary: Relatório de histórico de movimentações
-      description: Movimentações do período para apoio à tomada de decisão (RF09).
-        Acesso restrito ao perfil GERENTE (RN06).
+      description: Movimentações do período para apoio à tomada de decisão (RF09). Acesso restrito ao perfil GERENTE (RN06).
       parameters:
       - name: pastilhaId
         in: query
@@ -637,46 +784,70 @@ paths:
         schema:
           type: string
           format: date
+        description: Início do período (ISO-8601, data).
       - name: dataFim
         in: query
         required: true
         schema:
           type: string
           format: date
+        description: Fim do período (ISO-8601, data).
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
+      - $ref: '#/components/parameters/Sort'
+      - $ref: '#/components/parameters/Direcao'
       responses:
         '200':
-          description: Relatório de movimentações.
+          description: Relatório de movimentações. Sem parâmetros de paginação devolve um array; com page, size, sort ou direcao devolve o envelope
+            paginado.
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/MovimentacaoResponse'
+                oneOf:
+                - type: array
+                  items:
+                    $ref: '#/components/schemas/MovimentacaoResponse'
+                - $ref: '#/components/schemas/PaginacaoMovimentacaoResponse'
         '401':
           $ref: '#/components/responses/NaoAutorizado'
         '403':
           $ref: '#/components/responses/AcessoNegado'
+        '400':
+          $ref: '#/components/responses/RequisicaoInvalida'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
   /auditorias:
     get:
       operationId: listarAuditorias
       tags:
       - Auditoria
       summary: Lista o log de auditoria
-      description: Data, hora e usuário de cada alteração no sistema (RF11). Acesso
-        restrito ao perfil GERENTE.
+      description: Data, hora e usuário de cada alteração no sistema (RF11). Acesso restrito ao perfil GERENTE.
       responses:
         '200':
-          description: Lista de registros de auditoria.
+          description: Lista de registros de auditoria. Sem parâmetros de paginação devolve um array; com page, size, sort ou direcao devolve
+            o envelope paginado.
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Auditoria'
+                oneOf:
+                - type: array
+                  items:
+                    $ref: '#/components/schemas/Auditoria'
+                - $ref: '#/components/schemas/PaginacaoAuditoriaResponse'
         '401':
           $ref: '#/components/responses/NaoAutorizado'
         '403':
           $ref: '#/components/responses/AcessoNegado'
+        '400':
+          $ref: '#/components/responses/RequisicaoInvalida'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
+      parameters:
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
+      - $ref: '#/components/parameters/Sort'
+      - $ref: '#/components/parameters/Direcao'
 components:
   securitySchemes:
     bearerAuth:
@@ -691,6 +862,7 @@ components:
       schema:
         type: integer
         format: int64
+      description: Identificador do usuário.
     FabricanteId:
       name: fabricanteId
       in: path
@@ -698,6 +870,7 @@ components:
       schema:
         type: integer
         format: int64
+      description: Identificador do fabricante.
     FornecedorId:
       name: fornecedorId
       in: path
@@ -705,6 +878,7 @@ components:
       schema:
         type: integer
         format: int64
+      description: Identificador do fornecedor.
     PastilhaId:
       name: pastilhaId
       in: path
@@ -712,6 +886,47 @@ components:
       schema:
         type: integer
         format: int64
+      description: Identificador da pastilha.
+    Page:
+      name: page
+      in: query
+      required: false
+      description: Número da página, começando em 0. Habilita a resposta paginada.
+      schema:
+        type: integer
+        format: int32
+        minimum: 0
+        default: 0
+    Size:
+      name: size
+      in: query
+      required: false
+      description: Tamanho da página. Habilita a resposta paginada.
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        maximum: 100
+        default: 20
+    Sort:
+      name: sort
+      in: query
+      required: false
+      description: 'Campo de ordenação. Habilita a resposta paginada. Valores aceitos variam por endpoint; exemplos: id, codigo, descricao, nome,
+        dataHora, tipo, quantidade. Campos não permitidos retornam 400.'
+      schema:
+        type: string
+    Direcao:
+      name: direcao
+      in: query
+      required: false
+      description: Sentido da ordenação. Habilita a resposta paginada.
+      schema:
+        type: string
+        enum:
+        - ASC
+        - DESC
+        default: ASC
   responses:
     RequisicaoInvalida:
       description: Requisição malformada ou parâmetros inválidos.
@@ -738,8 +953,7 @@ components:
           schema:
             $ref: '#/components/schemas/Erro'
     Conflito:
-      description: Conflito com o estado atual do recurso (código/CNPJ duplicado,
-        registro em uso).
+      description: Conflito com o estado atual do recurso (código/CNPJ duplicado, registro em uso).
       content:
         application/json:
           schema:
@@ -750,8 +964,32 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/Erro'
+          example:
+            timestamp: '2026-01-15T10:30:00Z'
+            status: 422
+            erro: SaldoInsuficiente
+            mensagem: Saldo insuficiente para a movimentação solicitada.
+            validacoes: []
     LimiteExcedido:
       description: Limite de tentativas excedido (RNF09).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erro'
+          example:
+            timestamp: '2026-01-15T10:30:00Z'
+            status: 429
+            erro: LimiteExcedido
+            mensagem: Limite de tentativas excedido. Tente novamente mais tarde.
+            validacoes: []
+    MetodoNaoPermitido:
+      description: Método HTTP não permitido para o recurso.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erro'
+    ErroInterno:
+      description: Erro interno inesperado. Sem stack trace na resposta.
       content:
         application/json:
           schema:
@@ -1100,8 +1338,7 @@ components:
         motivo:
           type: string
           maxLength: 120
-          description: Referência (nota fiscal, ordem de produção) ou justificativa
-            do ajuste.
+          description: Referência (nota fiscal, ordem de produção) ou justificativa do ajuste.
         motivoAjuste:
           type: string
           enum:
@@ -1115,8 +1352,7 @@ components:
           enum:
           - CREDITO
           - DEBITO
-          description: 'Obrigatório quando tipo = AJUSTE: CREDITO aumenta e DEBITO
-            reduz o saldo.'
+          description: 'Obrigatório quando tipo = AJUSTE: CREDITO aumenta e DEBITO reduz o saldo.'
         fornecedorId:
           type: integer
           format: int64
@@ -1267,3 +1503,120 @@ components:
           type: string
         ativo:
           type: boolean
+    PaginacaoResponse:
+      type: object
+      description: Envelope devolvido quando page, size, sort ou direcao são informados.
+      required:
+      - conteudo
+      - pagina
+      - tamanho
+      - totalElementos
+      - totalPaginas
+      - ultima
+      properties:
+        conteudo:
+          type: array
+          items: {}
+        pagina:
+          type: integer
+          format: int32
+          minimum: 0
+          example: 0
+        tamanho:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 100
+          example: 20
+        totalElementos:
+          type: integer
+          format: int64
+          example: 137
+        totalPaginas:
+          type: integer
+          format: int32
+          example: 7
+        ultima:
+          type: boolean
+          example: false
+    PaginacaoUsuarioResponse:
+      allOf:
+      - $ref: '#/components/schemas/PaginacaoResponse'
+      - type: object
+        properties:
+          conteudo:
+            type: array
+            items:
+              $ref: '#/components/schemas/UsuarioResponse'
+    PaginacaoFabricanteResponse:
+      allOf:
+      - $ref: '#/components/schemas/PaginacaoResponse'
+      - type: object
+        properties:
+          conteudo:
+            type: array
+            items:
+              $ref: '#/components/schemas/FabricanteResponse'
+    PaginacaoFornecedorResponse:
+      allOf:
+      - $ref: '#/components/schemas/PaginacaoResponse'
+      - type: object
+        properties:
+          conteudo:
+            type: array
+            items:
+              $ref: '#/components/schemas/FornecedorResponse'
+    PaginacaoPastilhaResponse:
+      allOf:
+      - $ref: '#/components/schemas/PaginacaoResponse'
+      - type: object
+        properties:
+          conteudo:
+            type: array
+            items:
+              $ref: '#/components/schemas/PastilhaResponse'
+    PaginacaoMovimentacaoResponse:
+      allOf:
+      - $ref: '#/components/schemas/PaginacaoResponse'
+      - type: object
+        properties:
+          conteudo:
+            type: array
+            items:
+              $ref: '#/components/schemas/MovimentacaoResponse'
+    PaginacaoAlertaResponse:
+      allOf:
+      - $ref: '#/components/schemas/PaginacaoResponse'
+      - type: object
+        properties:
+          conteudo:
+            type: array
+            items:
+              $ref: '#/components/schemas/AlertaEstoque'
+    PaginacaoRelatorioConsumoResponse:
+      allOf:
+      - $ref: '#/components/schemas/PaginacaoResponse'
+      - type: object
+        properties:
+          conteudo:
+            type: array
+            items:
+              $ref: '#/components/schemas/RelatorioConsumo'
+    PaginacaoRelatorioReposicaoResponse:
+      allOf:
+      - $ref: '#/components/schemas/PaginacaoResponse'
+      - type: object
+        properties:
+          conteudo:
+            type: array
+            items:
+              $ref: '#/components/schemas/RelatorioReposicao'
+    PaginacaoAuditoriaResponse:
+      allOf:
+      - $ref: '#/components/schemas/PaginacaoResponse'
+      - type: object
+        properties:
+          conteudo:
+            type: array
+            items:
+              $ref: '#/components/schemas/Auditoria'

@@ -23,7 +23,6 @@ export function ehRota(valor: string): valor is Rota {
 
 export const ROTAS_GERENTE = new Set<Rota>([
   "alertas",
-  "historico",
   "relatorios",
   "auditoria",
   "usuarios",

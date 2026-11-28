@@ -9,6 +9,7 @@ import com.dda.metalurgica.estoque.domain.TipoMovimentacao;
 import com.dda.metalurgica.estoque.domain.Usuario;
 import com.dda.metalurgica.estoque.dto.MovimentacaoRequest;
 import com.dda.metalurgica.estoque.dto.MovimentacaoResponse;
+import com.dda.metalurgica.estoque.dto.PaginacaoResponse;
 import com.dda.metalurgica.estoque.exception.RecursoNaoEncontradoException;
 import com.dda.metalurgica.estoque.exception.RequisicaoInvalidaException;
 import com.dda.metalurgica.estoque.exception.SaldoInsuficienteException;
@@ -16,6 +17,7 @@ import com.dda.metalurgica.estoque.repository.MovimentacaoRepository;
 import com.dda.metalurgica.estoque.repository.PastilhaRepository;
 import java.time.LocalDateTime;
 import java.util.List;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -84,10 +86,28 @@ public class MovimentacaoService {
     @Transactional(readOnly = true)
     public List<MovimentacaoResponse> listar(Long pastilhaId, TipoMovimentacao tipo,
                                              LocalDateTime dataInicio, LocalDateTime dataFim) {
+        validarPeriodo(dataInicio, dataFim);
         return movimentacaoRepository.filtrar(pastilhaId, tipo, dataInicio, dataFim)
                 .stream()
                 .map(this::mapear)
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public PaginacaoResponse<MovimentacaoResponse> listarPaginado(
+            Long pastilhaId, TipoMovimentacao tipo, LocalDateTime dataInicio,
+            LocalDateTime dataFim, Pageable paginacao) {
+        validarPeriodo(dataInicio, dataFim);
+        return PaginacaoResponse.de(movimentacaoRepository.filtrarPaginado(
+                pastilhaId, tipo, dataInicio, dataFim, paginacao)
+                .map(this::mapear));
+    }
+
+    private void validarPeriodo(LocalDateTime inicio, LocalDateTime fim) {
+        if (inicio != null && fim != null && inicio.isAfter(fim)) {
+            throw new RequisicaoInvalidaException(
+                    "dataInicio não pode ser posterior a dataFim.");
+        }
     }
 
     private int calcularDelta(MovimentacaoRequest request, int quantidade) {

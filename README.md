@@ -117,18 +117,25 @@ npm audit --audit-level=high
 - `backend/`: Spring Boot, Flyway, testes e API.
 - `backend/docs/openapi.yaml`: contrato da API.
 - `backend/docs/context/`: cópia do relatório PJA e do plano de segurança.
-- `OpenCodeContext/`: arquivos originais recebidos.
 
 O lockfile do front-end é `frontend/package-lock.json`. Não use pnpm dentro de `frontend`.
+
+## Paginação e ordenação
+
+- Listagens aceitam `page` (começa em `0`), `size` (`1` a `100`), `sort` e `direcao` (`ASC`/`DESC`).
+- Sem nenhum desses parâmetros, a resposta continua sendo o array de antes.
+- Com pelo menos um deles, a resposta passa a ser `{ conteudo, pagina, tamanho, totalElementos, totalPaginas, ultima }`.
+- `sort` só aceita campos permitidos por endpoint; valores desconhecidos retornam `400`.
+- `GET /pastilhas` também aceita `ativo=true|false`; sem o filtro, ativos e inativos continuam aparecendo.
 
 ## Segurança
 
 - Login com JWT no header `Authorization`; o token fica só em memória no navegador.
 - Sem sessão, cookie ou cadastro público.
 - Senha com BCrypt e perfis `OPERADOR` e `GERENTE`.
-- `OPERADOR` consulta catálogo e saldos e registra entradas e saídas.
-- `GERENTE` cuida de cadastros, estoque mínimo, ajustes, alertas, relatórios, histórico, auditoria e usuários.
-- Histórico e auditoria são somente leitura.
+- `OPERADOR` consulta catálogo, saldos e histórico e registra entradas e saídas.
+- `GERENTE` cuida de cadastros, estoque mínimo, ajustes, alertas, relatórios, auditoria e usuários.
+- Histórico e auditoria são somente leitura; `AJUSTE` é exclusivo do `GERENTE`.
 - Login tem limite de tentativas e responde `429` quando excede.
 - Erros seguem o mesmo formato e não devolvem stack trace.
 - Entradas são validadas e as consultas JPA usam parâmetros.

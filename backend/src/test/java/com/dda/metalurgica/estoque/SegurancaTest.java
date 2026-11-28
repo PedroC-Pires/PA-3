@@ -46,9 +46,47 @@ class SegurancaTest extends IntegrationTestBase {
                 .andExpect(jsonPath("$.status").value(403))
                 .andExpect(jsonPath("$.erro").value("AcessoNegado"));
 
-        mockMvc.perform(get("/movimentacoes")
+        mockMvc.perform(get("/relatorios/consumo")
+                        .param("dataInicio", "2026-01-01")
+                        .param("dataFim", "2026-01-31")
                         .header("Authorization", "Bearer " + token(operador)))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.erro").value("AcessoNegado"));
+    }
+
+    @Test
+    void operadorPodeConsultarHistoricoMasNaoRegistrarAjuste() throws Exception {
+        Usuario operador = salvarUsuario(Perfil.OPERADOR);
+        String token = token(operador);
+
+        mockMvc.perform(get("/movimentacoes")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray());
+
+        mockMvc.perform(post("/movimentacoes")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"pastilhaId":1,"tipo":"AJUSTE","quantidade":1,
+                                 "motivo":"Teste","motivoAjuste":"OUTRO","sentido":"CREDITO"}
+                                """))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.erro").value("AcessoNegado"));
+    }
+
+    @Test
+    void tokenDeUsuarioInativadoRetorna401() throws Exception {
+        Usuario operador = salvarUsuario(Perfil.OPERADOR);
+        String token = token(operador);
+        operador.setAtivo(false);
+        usuarioRepository.save(operador);
+
+        mockMvc.perform(get("/pastilhas")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.erro").value("NaoAutorizado"));
     }
 
     @Test

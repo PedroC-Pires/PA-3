@@ -64,12 +64,10 @@ export default function MovimentacoesPage({
     const [pastilhas, fornecedores, movimentacoes] = await Promise.all([
       api.listarPastilhas(),
       api.listarFornecedores(),
-      gerente
-        ? api.listarMovimentacoes()
-        : Promise.resolve([] as Movimentacao[]),
+      api.listarMovimentacoes(),
     ])
     return [pastilhas, fornecedores, movimentacoes] as const
-  }, [gerente])
+  }, [])
 
   if (consulta.loading) return <Loading mensagem="Carregando movimentações…" />
   if (consulta.error)

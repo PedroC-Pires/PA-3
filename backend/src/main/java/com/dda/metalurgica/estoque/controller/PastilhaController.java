@@ -6,8 +6,9 @@ import com.dda.metalurgica.estoque.dto.PastilhaResponse;
 import com.dda.metalurgica.estoque.dto.SaldoPastilha;
 import com.dda.metalurgica.estoque.service.CurrentUserService;
 import com.dda.metalurgica.estoque.service.PastilhaService;
+import com.dda.metalurgica.estoque.util.PaginacaoUtil;
 import jakarta.validation.Valid;
-import java.util.List;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -36,11 +37,22 @@ public class PastilhaController {
     }
 
     @GetMapping
-    public List<PastilhaResponse> listar(
+    public Object listar(
             @RequestParam(required = false) String codigo,
             @RequestParam(required = false) Long fabricanteId,
-            @RequestParam(required = false, defaultValue = "false") boolean abaixoDoMinimo) {
-        return pastilhaService.listar(codigo, fabricanteId, abaixoDoMinimo);
+            @RequestParam(required = false, defaultValue = "false") boolean abaixoDoMinimo,
+            @RequestParam(required = false) Boolean ativo,
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size,
+            @RequestParam(required = false) String sort,
+            @RequestParam(required = false) String direcao) {
+        if (!PaginacaoUtil.requisitada(page, size, sort, direcao)) {
+            return pastilhaService.listar(codigo, fabricanteId, abaixoDoMinimo, ativo);
+        }
+        Pageable paginacao = PaginacaoUtil.pageable(page, size, sort, direcao,
+                PaginacaoUtil.CAMPOS_PASTILHA, PaginacaoUtil.ORDEM_PASTILHA);
+        return pastilhaService.listarPaginado(
+                codigo, fabricanteId, abaixoDoMinimo, ativo, paginacao);
     }
 
     @GetMapping("/{pastilhaId}")
